@@ -26,16 +26,18 @@ export const INTRO =
   "I build the systems underneath AI and HPC workloads: bare-metal clusters, " +
   "the schedulers and parallel storage that feed them, and the tenant isolation " +
   "that makes one GPU estate safe to sell to many customers. Since December 2026 " +
-  "I have led solutions, partnerships and digital at MAK Technology.";
+  "I have led solutions, partnerships and digital at MAK Technology: the bids, the " +
+  "vendors behind them, and the company website, plus the AI-assisted tooling we " +
+  "write proposals with.";
 
 export const NOW = {
   since: "Since Dec 2026",
   title: ["Solutions,", "Partner and", "Digital Lead"],
   org: "MAK Technology",
   strands: [
-    { letter: "S", name: "Solutions", text: "Solution design and pre-sales for AI and HPC infrastructure bids." },
+    { letter: "S", name: "Solutions", text: "Pre-sales for AI and HPC bids. One won, RFQ to PO in 15 days." },
     { letter: "P", name: "Partners", text: "Technology partner and vendor alliances." },
-    { letter: "D", name: "Digital", text: "The company's digital presence, maktechnology.com included." },
+    { letter: "D", name: "Digital", text: "maktechnology.com, rebuilt: 45 releases, about 1,400 tests." },
   ],
 };
 

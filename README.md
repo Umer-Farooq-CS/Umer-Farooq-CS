@@ -5,11 +5,11 @@
   <img alt="Umer Farooq. The platform under the AI. Solutions, Partner and Digital Lead at MAK Technology, AI &amp; HPC infrastructure." src="assets/header-light.svg" width="100%">
 </picture>
 
-I build the systems underneath AI and HPC workloads: bare-metal clusters, the schedulers and parallel storage that feed them, and the tenant isolation that makes one GPU estate safe to sell to many customers. Since December 2026 I have led solutions, partnerships and digital at MAK Technology.
+I build the systems underneath AI and HPC workloads: bare-metal clusters, the schedulers and parallel storage that feed them, and the tenant isolation that makes one GPU estate safe to sell to many customers. Since December 2026 I have led solutions, partnerships and digital at MAK Technology: the bids, the vendors behind them, and the company website, plus the AI-assisted tooling we write proposals with.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/now-dark.svg">
-  <img alt="Since Dec 2026: Solutions, Partner and Digital Lead at MAK Technology. S for Solutions: Solution design and pre-sales for AI and HPC infrastructure bids. P for Partners: Technology partner and vendor alliances. D for Digital: The company's digital presence, maktechnology.com included." src="assets/now-light.svg" width="100%">
+  <img alt="Since Dec 2026: Solutions, Partner and Digital Lead at MAK Technology. S for Solutions: Pre-sales for AI and HPC bids. One won, RFQ to PO in 15 days. P for Partners: Technology partner and vendor alliances. D for Digital: maktechnology.com, rebuilt: 45 releases, about 1,400 tests." src="assets/now-light.svg" width="100%">
 </picture>
 
 <picture>
