@@ -4,7 +4,8 @@
 // fonts and falls back to whatever the reader's OS has. So every string is
 // drawn from the real font files instead: each glyph is defined once per SVG
 // (in font units), and every occurrence is a <use> of it, scaled into place.
-// The fonts are the portfolio's own: Archivo, Inter Tight and IBM Plex Mono.
+// The fonts are the ones Umer's technical decks and diagrams set type in:
+// Sora for display, IBM Plex Sans for text, IBM Plex Mono for labels.
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -13,11 +14,10 @@ import opentype from "opentype.js";
 const require = createRequire(import.meta.url);
 
 const FILES = {
-  "display-300": "@fontsource/archivo/files/archivo-latin-300-normal.woff",
-  "display-800": "@fontsource/archivo/files/archivo-latin-800-normal.woff",
-  "sans-400": "@fontsource/inter-tight/files/inter-tight-latin-400-normal.woff",
-  "sans-500": "@fontsource/inter-tight/files/inter-tight-latin-500-normal.woff",
-  "sans-600": "@fontsource/inter-tight/files/inter-tight-latin-600-normal.woff",
+  "display-700": "@fontsource/sora/files/sora-latin-700-normal.woff",
+  "sans-400": "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff",
+  "sans-500": "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff",
+  "sans-600": "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff",
   "mono-500": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff",
   "mono-600": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff",
 };

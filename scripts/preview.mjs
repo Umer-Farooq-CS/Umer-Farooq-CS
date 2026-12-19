@@ -31,9 +31,15 @@ function render() {
 }
 render();
 
+// Serves only the page, the generated SVGs and the markdown stylesheet, and
+// only to this machine.
 const types = { ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml" };
+const ALLOWED = /^\/(assets\/[\w-]+\.svg|node_modules\/github-markdown-css\/github-markdown\.css)?$/;
 createServer((req, res) => {
-  const path = decodeURIComponent(req.url.split("?")[0]);
+  const host = (req.headers.host ?? "").replace(/:\d+$/, "");
+  if (host !== "localhost" && host !== "127.0.0.1") return res.writeHead(403).end();
+  const path = req.url.split("?")[0];
+  if (!ALLOWED.test(path)) return res.writeHead(404).end();
   if (path === "/") render();
   const file = join(ROOT, path === "/" ? ".preview/index.html" : path);
   let data;
@@ -43,4 +49,4 @@ createServer((req, res) => {
     return res.writeHead(404).end();
   }
   res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" }).end(data);
-}).listen(4178, () => console.log("preview on http://localhost:4178/"));
+}).listen(4178, "127.0.0.1", () => console.log("preview on http://localhost:4178/"));

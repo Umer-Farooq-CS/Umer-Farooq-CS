@@ -2,29 +2,17 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
-  <img alt="Umer Farooq. The platform under the AI. Solutions, Partner and Digital Lead at MAK Technology, AI &amp; HPC infrastructure." src="assets/header-light.svg" width="100%">
-</picture>
-
-I build the systems underneath AI and HPC workloads: bare-metal clusters, the schedulers and parallel storage that feed them, and the tenant isolation that makes one GPU estate safe to sell to many customers. Since December 2026 I have led solutions, partnerships and digital at MAK Technology.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/now-dark.svg">
-  <img alt="Since Dec 2026: Solutions, Partner and Digital Lead at MAK Technology. S for Solutions: Solution design and pre-sales for AI and HPC infrastructure bids. P for Partners: Technology partner and vendor alliances. D for Digital: The company's digital presence, maktechnology.com included." src="assets/now-light.svg" width="100%">
+  <img alt="Umer Farooq. I build the systems underneath AI and HPC workloads: bare-metal clusters, the schedulers and parallel storage that feed them, and the tenant isolation that makes one GPU estate safe to sell to many customers. MAK, since Dec 2026: Solutions, Partner and Digital Lead. Solutions: Solution design and pre-sales for AI and HPC infrastructure bids. Partners: Technology partner and vendor alliances. Digital: MAK's digital presence, maktechnology.com included." src="assets/header-light.svg" width="100%">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/previous-dark.svg">
-  <img alt="HPC &amp; AI Infrastructure Engineer, MAK Technology, Jun to Dec 2026. Multi-tenant GPU cloud: 5 isolation layers (Identity, Network, Quota, GPU / MIG and Data), reference architectures, about 50 diagrams. 15 control-plane tasks: An HPC control plane: 9 modules over 4 host tiers. FastAPI, Celery, Redis, React. 5 day-2 runbooks: Cert rotation, etcd backup, node replacement, staged upgrade and disaster recovery, all automated. 9 audit reports: A nine-part security audit of the delivered platform. 14 handbook docs: The Rafay GPU PaaS handbook, with 6 hands-on labs. Zero-touch provisioning: MAAS, Warewulf, Kubespray and ArgoCD. Client names withheld, NDA." src="assets/previous-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg">
+  <img alt="Infrastructure engineering. HPC &amp; AI Infrastructure Engineer at MAK Technology, June to December 2026. Bare metal at the bottom, the tenant platform at the top. Client names stay under NDA. Layer 4, Tenant platform, GPU cloud. Reference architectures (5 layers): Multi-tenant GPU cloud with five-layer isolation, in about 50 diagrams. Rafay GPU PaaS (14 docs): The operations handbook, with 6 hands-on labs. Layer 3, Control plane, Orchestration. HPC control plane (15 tasks): 9 modules over 4 host tiers. FastAPI, Celery, Redis and React. Security audit (9 parts): A nine-part review of the delivered platform. Layer 2, Day 2, Operations. Runbooks as automation (5 runbooks): Cert rotation, etcd backup, node replacement, staged upgrade and disaster recovery. Layer 1, Zero touch, Provisioning. MAAS: Bare-metal provisioning. Warewulf: Diskless node images. Kubespray: Kubernetes bootstrap. ArgoCD: GitOps delivery." src="assets/stack-light.svg" width="100%">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/research-dark.svg">
-  <img alt="HPC &amp; Quantum Software Engineer, FAST-NUCES, Sep 2025 to Aug 2026. Cirq-RAG: four agents write a quantum circuit, run it, and loop failures back until it passes. Q-Tensor: tensor-network simulation split across MPI, OpenMP and CUDA. Agent pipeline: Designer, then Validator, then Optimizer, then Educator, with failures sent back. Task success rate 92%, against a single-pass baseline of 52%. 33% gate depth saved; 20+ qubits simulated." src="assets/research-light.svg" width="100%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/credentials-dark.svg">
-  <img alt="100+ Fiverr projects: Level 2 seller, 98% satisfaction, 2023-24. 3rd Huawei ICT: 2025-26 national finals. OCI Oracle certified: Generative AI and AI Foundations. BS Computer Science: FAST-NUCES." src="assets/credentials-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/before-dark.svg">
+  <img alt="Before MAK. HPC &amp; Quantum Software Engineer at FAST-NUCES from September 2025 to August 2026, and the record before that. Cirq-RAG task success rate: Designer, then Validator, then Optimizer, then Educator, with the validator and optimizer sending failures back to the designer. Four agents, with retry: 92%. Single pass: 52%. Same model, same knowledge base. Gate depth down 33%. Q-Tensor (20+ qubits): Tensor-network simulation on MPI, OpenMP and CUDA. QCanvas (3 SDKs): Cirq, Qiskit and PennyLane behind one interface. Earlier: 100+ projects, Fiverr Level 2 seller, 98% satisfaction, 2023-24. 3rd place, Huawei ICT Competition 2025-26, national finals. OCI certified, Generative AI and AI Foundations. BS Computer Science, FAST-NUCES." src="assets/before-light.svg" width="100%">
 </picture>
 
 Some of the work is public: [QCanvas](https://www.qcanvas.codes/), [Cirq-RAG](https://github.com/Umer-Farooq-CS/Cirq-RAG-Code-Assistant), [Q-Tensor](https://github.com/Umer-Farooq-CS/Q-Tensor) and [the HPC reference architecture](https://github.com/Umer-Farooq-CS/hpc-reference-architecture). MAK client work is under NDA.
