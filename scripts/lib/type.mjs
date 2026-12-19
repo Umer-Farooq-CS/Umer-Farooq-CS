@@ -4,8 +4,7 @@
 // fonts and falls back to whatever the reader's OS has. So every string is
 // drawn from the real font files instead: each glyph is defined once per SVG
 // (in font units), and every occurrence is a <use> of it, scaled into place.
-// The fonts are the ones Umer's technical decks and diagrams set type in:
-// Sora for display, IBM Plex Sans for text, IBM Plex Mono for labels.
+// The fonts are set in DEFAULT_FONTS below.
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -13,20 +12,34 @@ import opentype from "opentype.js";
 
 const require = createRequire(import.meta.url);
 
-const FILES = {
-  "display-700": "@fontsource/sora/files/sora-latin-700-normal.woff",
-  "sans-400": "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff",
-  "sans-500": "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff",
-  "sans-600": "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff",
-  "mono-500": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff",
-  "mono-600": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff",
+// A font set names one @fontsource family and weight per role:
+// Sora for headlines, IBM Plex Sans for text, IBM Plex Mono for labels.
+export const DEFAULT_FONTS = {
+  display: ["sora", 300, 800],
+  sans: ["ibm-plex-sans", 400, 500, 600],
+  mono: ["ibm-plex-mono", 500, 600],
 };
 
 const fonts = {};
-for (const [key, file] of Object.entries(FILES)) {
-  const buf = readFileSync(require.resolve(file));
-  fonts[key] = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+const file = (fam, w) => `@fontsource/${fam}/files/${fam}-latin-${w}-normal.woff`;
+
+/** Load a font set. Keys stay display-300/800, sans-400/500/600, mono-500/600. */
+export function setFonts(set = DEFAULT_FONTS) {
+  const roles = {
+    "display-300": file(set.display[0], set.display[1]),
+    "display-800": file(set.display[0], set.display[2]),
+    "sans-400": file(set.sans[0], set.sans[1]),
+    "sans-500": file(set.sans[0], set.sans[2]),
+    "sans-600": file(set.sans[0], set.sans[3]),
+    "mono-500": file(set.mono[0], set.mono[1]),
+    "mono-600": file(set.mono[0], set.mono[2]),
+  };
+  for (const [key, f] of Object.entries(roles)) {
+    const buf = readFileSync(require.resolve(f));
+    fonts[key] = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  }
 }
+setFonts();
 
 const r = (n) => Math.round(n * 100) / 100;
 

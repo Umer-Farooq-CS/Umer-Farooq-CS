@@ -1,254 +1,278 @@
-// The three figures. Each takes a glyph sheet, a palette and its slice of
-// data.mjs, and returns { h, body, defs }. Coordinates are px in an 800-wide
-// viewBox, which GitHub draws at about 1:1 in its 846px README column.
+// The five panels. Each takes a glyph sheet, a palette and its slice of
+// data.mjs, and returns { h, body, label }. Coordinates are px in an 800-wide
+// viewBox, which GitHub draws at roughly 1:1 in its 846px README column.
 //
-// The grammar is the one Umer's proposal figures and technical decks use:
-//   - a sheet with an 11px radius, 26px side margins
-//   - a title in Sora, sentence case, ending in a full stop, then one
-//     plain-language "stand" line in muted text
-//   - bands: a tinted name column, then white cells on 1px gutters, each cell
-//     with an accent bar on its leading edge, a title, a mono tag for the
-//     figure that matters, and one muted line
-//   - a navy side panel with coloured rails for a separate list
-//   - a key row under the figure when colour carries meaning
-// No eyebrows, marks or furniture inside a figure: the README carries those.
+// The visual language is lifted from Umer's own Upwork thumbnails: a heavy
+// grotesque set tight, spaced mono labels, one signal orange, flat blocks
+// with square corners, and a baseline struck through rather than charted.
 
 import { wrap, measure, capHeight } from "./lib/type.mjs";
+import { mix, legibleOn } from "./theme.mjs";
 
 export const W = 800;
-const PX = 26;
-const CW = W - 2 * PX;
-const R = 11;
 
-const n = (v) => Math.round(v * 100) / 100;
 const rect = (x, y, w, h, fill, extra = "") =>
-  `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${fill}"${extra}/>`;
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra}/>`;
 const up = (s) => s.toUpperCase();
 
-// Type ramp, restated from the decks at README scale.
-const T = {
-  title: { font: "display-700", size: 32, tracking: -0.025 },
-  stand: { font: "sans-400", size: 15 },
-  name: { font: "sans-600", size: 16 },
-  cellTitle: { font: "sans-600", size: 15 },
-  body: { font: "sans-400", size: 13 },
-  mono: { font: "mono-500", size: 11, tracking: 0.07 },
-  tag: { font: "mono-500", size: 10.5, tracking: 0.03 },
-  num: { font: "mono-600", size: 15, tracking: 0.01 },
-  key: { font: "sans-400", size: 12.5 },
-};
+// Shared type styles.
+const LABEL = { font: "mono-600", size: 13, tracking: 0.2 };
+const SMALL = { font: "mono-600", size: 12, tracking: 0.16 };
 
-/** Baseline that centres a line of `style` in a box starting at `top`. */
-const base = (top, boxH, style) => top + (boxH + capHeight(style.font, style.size)) / 2;
-
-/* ------------------------------------------------------------------ head */
-function head(S, c, title, stand) {
-  let o = "";
-  const ty = 26 + capHeight(T.title.font, T.title.size);
-  o += S.text(title, { ...T.title, x: PX - 1, y: ty, fill: c.text, maxWidth: CW }).svg;
-  let y = ty + 28;
-  for (const l of wrap(stand, T.stand.font, T.stand.size, CW, { maxLines: 3 })) {
-    o += S.text(l, { ...T.stand, x: PX, y, fill: c.muted }).svg;
-    y += 21;
-  }
-  return { svg: o, y: y - 21 + 22 };
-}
-
-/* ----------------------------------------------------------------- cells */
-const PAD = 14;
-const BAR = 3;
-
-function tagWidth(tag) {
-  return tag ? measure(tag, T.tag.font, T.tag.size, T.tag.tracking) + 14 : 0;
-}
-
-function cellLines(cell, w) {
-  const inner = w - BAR - 2 * PAD;
-  const tw = tagWidth(cell.tag);
-  const tm = measure(cell.title, T.cellTitle.font, T.cellTitle.size);
-  if (tm + (tw ? tw + 8 : 0) > inner) {
-    throw new Error(`cell "${cell.title}" with tag "${cell.tag}" is ${Math.round(tm + tw + 8)}px in a ${Math.round(inner)}px cell`);
-  }
-  return cell.text ? wrap(cell.text, T.body.font, T.body.size, inner, { maxLines: 3 }) : [];
-}
-
-const cellHeight = (lines) => 20 + (lines.length ? 4 + lines.length * 18 : 0);
-
-function drawCell(S, c, cell, x, y, w, h, lines) {
-  let o = rect(x, y, w, h, c.surface);
-  o += rect(x, y, BAR, h, c.accent);
-  const top = y + (h - cellHeight(lines)) / 2;
-  const tx = x + BAR + PAD;
-  const tb = base(top, 20, T.cellTitle);
-  o += S.text(cell.title, { ...T.cellTitle, x: tx, y: tb, fill: c.accent }).svg;
-  if (cell.tag) {
-    const tw = tagWidth(cell.tag);
-    const rx = x + w - PAD - tw;
-    o += rect(rx, top + 2, tw, 17, c.tagBg, ' rx="4"');
-    o += S.text(cell.tag, { ...T.tag, x: rx + 7, y: base(top + 2, 17, T.tag), fill: c.muted }).svg;
-  }
-  lines.forEach((l, i) => {
-    o += S.text(l, { ...T.body, x: tx, y: top + 24 + i * 18 + 13, fill: c.muted }).svg;
-  });
-  return o;
-}
-
-/** A row of cells on 1px gutters, optionally led by a name column. */
-function band(S, c, b, { x, y, w, clip, index, nameW = 170, minH = 0 }) {
-  const hasName = Boolean(b.name);
-  const cx = hasName ? x + nameW + 1 : x;
-  const cw = (hasName ? w - nameW - 1 : w);
-  const each = (cw - (b.cells.length - 1)) / b.cells.length;
-  const lines = b.cells.map((cell) => cellLines(cell, each));
-
-  let nameLines = [];
-  let nameH = 0;
-  if (hasName) {
-    nameLines = wrap(b.name, T.name.font, T.name.size, nameW - 36, { maxLines: 3 });
-    nameH = (index ? 15 : 0) + 15 + 6 + nameLines.length * 20;
-  }
-  const h = Math.max(minH, nameH + 28, ...lines.map((l) => cellHeight(l) + 28));
-
-  let o = `<clipPath id="${clip}">${rect(x, y, w, h, "#000", ` rx="${R}"`)}</clipPath><g clip-path="url(#${clip})">`;
-  o += rect(x, y, w, h, c.border);
-  if (hasName) {
-    o += rect(x, y, nameW, h, c.surface2);
-    let ty = y + (h - nameH) / 2;
-    if (index) {
-      o += S.text(index, { ...T.mono, x: x + 18, y: ty + 11, fill: c.muted }).svg;
-      ty += 15;
-    }
-    o += S.text(up(b.kicker), { ...T.mono, x: x + 18, y: ty + 11, fill: c.muted, maxWidth: nameW - 30 }).svg;
-    ty += 15 + 6;
-    nameLines.forEach((l, i) => {
-      o += S.text(l, { ...T.name, x: x + 18, y: ty + i * 20 + 15, fill: c.text }).svg;
-    });
-  }
-  b.cells.forEach((cell, i) => {
-    o += drawCell(S, c, cell, cx + i * (each + 1), y, each, h, lines[i]);
-  });
-  o += `</g>`;
-  return { svg: o, h };
-}
-
-/* --------------------------------------------------------------- figures */
+/* -------------------------------------------------------------------------
+   1. Header: name rail, two-weight headline, role.
+   ------------------------------------------------------------------------- */
 export function header(S, c, d) {
-  const hd = head(S, c, d.title, d.stand);
-  const b = band(S, c, d.band, { x: PX, y: hd.y, w: CW, clip: "b0" });
-  const h = hd.y + b.h + 26;
-  return { h, body: rect(0, 0, W, h, c.sheet, ` rx="${R}"`) + hd.svg + b.svg };
-}
-
-export function stack(S, c, d) {
-  const hd = head(S, c, d.title, d.stand);
-  let y = hd.y;
   let o = "";
-  d.bands.forEach((b, i) => {
-    const r = band(S, c, b, { x: PX, y, w: CW, clip: `b${i}`, index: String(d.bands.length - i).padStart(2, "0") });
-    o += r.svg;
-    y += r.h + 7;
-  });
-  const h = y - 7 + 26;
-  return { h, body: rect(0, 0, W, h, c.sheet, ` rx="${R}"`) + hd.svg + o };
-}
+  o += rect(0, 13, 10, 10, c.accent);
+  o += S.text(up(d.name), { ...LABEL, x: 22, y: 23, fill: c.fg, tracking: 0.22 }).svg;
+  o += S.text(up(d.field), { ...LABEL, font: "mono-500", x: W, y: 23, fill: c.muted, anchor: "end" }).svg;
+  o += rect(0, 40, W, 2, c.rule);
 
-export function before(S, c, d) {
-  const hd = head(S, c, d.title, d.stand);
-  let o = "";
-  const LW = 474;
-  const GAP = 12;
-  const RX = PX + LW + GAP;
-  const RW = CW - LW - GAP;
-  const y0 = hd.y;
-  const P = 18;
-  const res = d.result;
+  const style = {
+    thin: { font: "display-300", fill: c.muted },
+    heavy: { font: "display-800", fill: c.fg },
+    accent: { font: "display-800", fill: c.accent },
+  };
+  const track = -0.025;
+  const lineWidth = (line, size) => line.reduce((w, r) => w + measure(up(r.t), style[r.style].font, size, track), 0);
+  let size = 96;
+  while (Math.max(...d.headline.map((l) => lineWidth(l, size))) > W) size -= 2;
 
-  // The result panel: the pipeline drawn, then the two runs as bars.
-  let y = y0 + P;
-  let inner = "";
-  inner += S.text(up(res.kicker), { ...T.mono, x: PX + P, y: y + 8, fill: c.muted, maxWidth: LW - 2 * P }).svg;
-  y += 24;
-
-  const NW = (LW - 2 * P - 3 * 20) / 4;
-  const NH = 30;
-  const loopY = y + 6;
-  const ny = y + 22;
-  const nx = (i) => PX + P + i * (NW + 20);
-  const midX = (i) => nx(i) + NW / 2;
-  // Retry: the validator and the optimizer both send work back to the designer.
-  inner += `<g fill="none" stroke="${c.accent}" stroke-width="1.5" stroke-dasharray="4 3">`;
-  inner += `<path d="M${n(midX(2))} ${ny}V${loopY}H${n(midX(0))}V${ny - 6}"/>`;
-  inner += `<path d="M${n(midX(1))} ${ny}V${loopY}"/></g>`;
-  inner += `<path d="M${n(midX(0) - 4.5)} ${ny - 7}L${n(midX(0))} ${ny}L${n(midX(0) + 4.5)} ${ny - 7}Z" fill="${c.accent}"/>`;
-  // The label knocks the line out behind it rather than sitting on top of it.
-  const rl = S.text("retry", { ...T.tag, x: n((midX(0) + midX(1)) / 2), y: loopY + 3.5, fill: c.accent, anchor: "middle" });
-  inner += rect(rl.x0 - 5, loopY - 7, rl.width + 10, 14, c.surface) + rl.svg;
-  res.agents.forEach((a, i) => {
-    inner += rect(nx(i), ny, NW, NH, c.surface2, ` rx="6"`);
-    inner += S.text(up(a), { font: "mono-600", size: 11, tracking: 0.04, x: midX(i), y: base(ny, NH, { font: "mono-600", size: 11 }), fill: c.text, anchor: "middle", maxWidth: NW - 8 }).svg;
-    if (i < res.agents.length - 1) {
-      const ax = nx(i) + NW + 3;
-      inner += `<path d="M${n(ax)} ${ny + NH / 2}H${n(ax + 10)}" stroke="${c.muted}" stroke-width="1.5"/>`;
-      inner += `<path d="M${n(ax + 9)} ${ny + NH / 2 - 4}L${n(ax + 15)} ${ny + NH / 2}L${n(ax + 9)} ${ny + NH / 2 + 4}Z" fill="${c.muted}"/>`;
-    }
-  });
-  y = ny + NH + 22;
-
-  const LABW = 168;
-  const barX = PX + P + LABW;
-  const barMax = LW - 2 * P - LABW - 52;
-  res.bars.forEach((bar, i) => {
-    const by = y + i * 30;
-    inner += S.text(bar.label, { ...T.body, font: "sans-500", x: PX + P, y: base(by, 18, T.body), fill: bar.baseline ? c.muted : c.text, maxWidth: LABW - 10 }).svg;
-    const bw = (barMax * bar.value) / 100;
-    inner += rect(barX, by + 2, bw, 14, bar.baseline ? c.warnBar : c.accent, ' rx="3"');
-    inner += S.text(`${bar.value}%`, { ...T.num, x: barX + bw + 8, y: base(by, 18, T.num), fill: bar.baseline ? c.warn : c.text }).svg;
-  });
-  y += res.bars.length * 30 + 4;
-  for (const l of wrap(res.note, T.body.font, T.body.size, LW - 2 * P, { maxLines: 2 })) {
-    inner += S.text(l, { ...T.body, x: PX + P, y: y + 13, fill: c.muted }).svg;
-    y += 18;
+  let y = 40 + 38 + capHeight("display-800", size);
+  for (const line of d.headline) {
+    o += S.runs(line.map((r) => ({ t: up(r.t), ...style[r.style], size, tracking: track })), { x: -3, y }).svg;
+    y += size * 0.97;
   }
-  const resH = y + P - y0;
-  o += rect(PX, y0, LW, resH, c.surface, ` rx="${R}" stroke="${c.border}"`);
-  o += inner;
+  y = y - size * 0.97 + 34;
+  o += rect(0, y, 96, 6, c.accent);
+  y += 6 + 38;
+  o += S.runs(
+    [
+      { t: d.role, font: "sans-600", size: 21, fill: c.fg },
+      { t: ` at ${d.org}`, font: "sans-400", size: 21, fill: c.muted },
+    ],
+    { x: 0, y },
+  ).svg;
+  return { h: Math.ceil(y + 10), body: o };
+}
 
-  // Two more projects as a band of cells under it.
-  const cells = band(S, c, { cells: d.cells }, { x: PX, y: y0 + resH + 7, w: LW, clip: "bc" });
-  o += cells.svg;
-  const leftH = resH + 7 + cells.h;
+/* -------------------------------------------------------------------------
+   2. Now: the three letters of the title, as stepped blocks.
+   ------------------------------------------------------------------------- */
+export function now(S, c, d) {
+  const COL = 240;
+  const X = [262, 312, 362];
+  const BH = 104;
+  const GAP = 8;
+  let o = "";
 
-  // The navy side panel: the earlier record, one rail per item.
-  let side = "";
-  let sy = y0 + 24;
-  side += S.text(up(d.earlier.kicker), { ...T.mono, x: RX + 20, y: sy + 4, fill: c.panelLabel }).svg;
-  sy += 16;
-  side += rect(RX + 20, sy, RW - 40, 1, c.panelLabel, ' fill-opacity="0.4"');
-  sy += 16;
-  const items = d.earlier.items.map((it) => ({ ...it, lines: wrap(it.text, T.body.font, T.body.size, RW - 40 - 16, { maxLines: 2 }) }));
-  const itemsH = items.reduce((s, it) => s + 20 + 2 + it.lines.length * 18, 0);
-  const space = (leftH - (sy - y0) - 18 - itemsH) / (items.length - 1);
-  if (space < 10) throw new Error("the Earlier panel is too full for its height; shorten an item");
-  items.forEach((it, i) => {
-    const ih = 20 + 2 + it.lines.length * 18;
-    side += rect(RX + 20, sy, 3, ih, c.rails[i % c.rails.length], ' rx="1.5"');
-    side += S.text(it.title, { ...T.cellTitle, x: RX + 36, y: sy + 15, fill: c.onPanel, maxWidth: RW - 56 }).svg;
-    it.lines.forEach((l, j) => {
-      side += S.text(l, { ...T.body, x: RX + 36, y: sy + 22 + j * 18 + 13, fill: c.onPanelMuted }).svg;
+  // Label at the top, title at the foot: the text balances the stair.
+  const H = 3 * BH + 2 * GAP;
+  o += S.text(up(d.since), { ...LABEL, x: 0, y: 22, fill: c.accentType, maxWidth: COL }).svg;
+  const last = H - 40;
+  d.title.forEach((t, i) => {
+    const y = last - (d.title.length - 1 - i) * 34;
+    o += S.text(t, { font: "display-800", size: 30, x: 0, y, fill: c.fg, tracking: -0.01, maxWidth: COL }).svg;
+  });
+  o += S.text(up(d.org), { ...SMALL, font: "mono-500", x: 0, y: H - 4, fill: c.muted, maxWidth: COL }).svg;
+
+  const fills = c.strandFills || [c.accent, c.deep, c.slate];
+  d.strands.forEach((s, i) => {
+    const x = X[i];
+    const y = i * (BH + GAP);
+    const ink = c.strandInks ? c.strandInks[i] : i === 0 ? c.onAccent : c.onBlock;
+    o += rect(x, y, W - x, BH, fills[i]);
+
+    const big = capHeight("display-800", 76);
+    o += S.text(s.letter, { font: "display-800", size: 76, x: x + 22, y: y + BH / 2 + big / 2, fill: ink }).svg;
+
+    const tx = x + 108;
+    const lines = wrap(s.text, "sans-500", 16, W - 24 - tx, { maxLines: 2 });
+    const labelCap = capHeight("mono-600", 13);
+    const bodyCap = capHeight("sans-500", 16);
+    const contentH = labelCap + 15 + bodyCap + (lines.length - 1) * 21;
+    const top = y + (BH - contentH) / 2;
+    o += S.text(up(s.name), { ...LABEL, x: tx, y: top + labelCap, fill: ink }).svg;
+    lines.forEach((l, j) => {
+      o += S.text(l, { font: "sans-500", size: 16, x: tx, y: top + labelCap + 15 + bodyCap + j * 21, fill: ink }).svg;
     });
-    sy += ih + space;
   });
-  o += rect(RX, y0, RW, leftH, c.panel, ` rx="${R}"`) + side;
+  return { h: H, body: o };
+}
 
-  // Key.
-  let ky = y0 + leftH + 14;
-  let kx = PX;
-  for (const k of d.key) {
-    o += rect(kx, ky + 1, 12, 12, k.swatch === "warn" ? c.warnBar : c.accent, ' rx="3"');
-    const t = S.text(k.label, { ...T.key, x: kx + 20, y: ky + 11.5, fill: c.muted });
-    o += t.svg;
-    kx += 20 + t.width + 26;
+/* -------------------------------------------------------------------------
+   3. Previous role: one featured figure in a block, a ledger beside it.
+   ------------------------------------------------------------------------- */
+export function previous(S, c, d) {
+  let o = "";
+  // Fixed versions set both labels in the readable label colour and the same
+  // weight, so the NDA note is as legible as the date beside it.
+  const lab = c.fixed ? c.label : c.muted;
+  o += S.text(up(`${d.org} / ${d.when}`), { ...LABEL, x: 0, y: 22, fill: lab }).svg;
+  o += S.text(up(d.note), { ...LABEL, font: c.fixed ? "mono-600" : "mono-500", x: W, y: 22, fill: lab, anchor: "end" }).svg;
+  o += S.text(d.title, { font: "display-800", size: 30, x: 0, y: 66, fill: c.fg, tracking: -0.01, maxWidth: W }).svg;
+  o += rect(0, 86, W, 2, c.rule);
+
+  // Featured block.
+  const BX = 0;
+  const BY = 106;
+  const BW = 290;
+  const BHt = 300;
+  const f = d.feature;
+  o += rect(BX, BY, BW, BHt, c.block);
+  o += S.text(up(f.kicker), { ...SMALL, x: BX + 24, y: BY + 32, fill: c.onBlockMuted, maxWidth: BW - 48 }).svg;
+  const numTop = BY + 54;
+  const featureFill = c.feature || c.accent;
+  const num = S.text(f.value, { font: "display-800", size: 116, x: BX + 20, y: numTop + capHeight("display-800", 116), fill: featureFill });
+  o += num.svg;
+  const lx = num.x0 + num.width + 18;
+  const lw = BX + BW - 24 - lx;
+  o += S.text(f.label, { font: "sans-600", size: 19, x: lx, y: numTop + 14, fill: c.onBlock, maxWidth: lw }).svg;
+  wrap(f.text, "sans-400", 14, lw, { maxLines: 4 }).forEach((l, j) => {
+    o += S.text(l, { font: "sans-400", size: 14, x: lx, y: numTop + 38 + j * 19, fill: c.onBlockMuted }).svg;
+  });
+  const barH = 22;
+  const stackTop = BY + BHt - 24 - (f.layers.length * barH + (f.layers.length - 1) * 2);
+  f.layers.forEach((name, i) => {
+    const t = 1 - i * (0.62 / Math.max(1, f.layers.length - 1));
+    const fill = mix(featureFill, c.block, t);
+    const y = stackTop + i * (barH + 2);
+    o += rect(BX + 24, y, BW - 48, barH, fill);
+    const ink = legibleOn(fill, c.onAccent, c.onBlock);
+    o += S.text(up(name), { ...SMALL, x: BX + 34, y: y + barH / 2 + capHeight("mono-600", 12) / 2, fill: ink, maxWidth: BW - 68 }).svg;
+  });
+
+  // Ledger.
+  const RX = 318;
+  const NUM_R = 372;
+  const TX = 392;
+  const RH = BHt / d.rows.length;
+  d.rows.forEach((row, i) => {
+    const y = BY + i * RH;
+    o += S.text(row.value, { font: "display-800", size: 42, x: NUM_R, y: y + 44, fill: c.fg, anchor: "end", maxWidth: NUM_R - RX }).svg;
+    o += S.text(up(row.label), { ...SMALL, x: TX, y: y + 18, fill: c.muted, maxWidth: W - TX }).svg;
+    wrap(row.text, "sans-400", 15, W - TX, { maxLines: 2 }).forEach((l, j) => {
+      o += S.text(l, { font: "sans-400", size: 15, x: TX, y: y + 41 + j * 20, fill: c.fg }).svg;
+    });
+  });
+
+  // Stack line.
+  const sy = BY + BHt + 40;
+  const parts = [{ t: up(d.stack.label) + "   ", ...SMALL, fill: c.muted }];
+  d.stack.items.forEach((it, i) => {
+    if (i) parts.push({ t: "  /  ", font: "mono-600", size: 13, fill: c.accentType });
+    parts.push({ t: up(it), font: "mono-600", size: 13, tracking: 0.08, fill: c.fg });
+  });
+  const line = S.runs(parts, { x: 0, y: sy });
+  if (line.width > W) throw new Error(`provisioning line is ${Math.round(line.width)}px; the panel is ${W}px`);
+  o += line.svg;
+  return { h: sy + 12, body: o };
+}
+
+/* -------------------------------------------------------------------------
+   4. Research: an orange field holding the pipeline, and a figure that
+   straddles the field's edge, ink inside it and orange outside.
+   ------------------------------------------------------------------------- */
+export function research(S, c, d) {
+  const H = 340;
+  const FW = 240;
+  let o = "";
+  const field = c.field || c.accent;
+  const onField = c.onField || c.onAccent;
+  o += rect(0, 0, FW, H, field);
+
+  // Pipeline, drawn rather than described.
+  o += S.text(up(d.pipeline.label), { ...SMALL, x: 24, y: 30, fill: onField, maxWidth: FW - 48 }).svg;
+  const ys = d.pipeline.agents.map((_, i) => 64 + i * 30);
+  const cap = capHeight("mono-600", 15);
+  const NX = 58;
+  const mid = (y) => y - cap / 2;
+  o += `<g stroke="${onField}" stroke-width="3" fill="none" stroke-linecap="square">`;
+  o += `<path d="M${NX} ${mid(ys[0])}V${mid(ys[ys.length - 1])}"/>`;
+  o += `<path d="M${NX - 6} ${mid(ys[1])}H34V${mid(ys[0])}H${NX - 14}"/>`;
+  o += `<path d="M${NX - 6} ${mid(ys[2])}H34"/>`;
+  o += `</g><g fill="${onField}">`;
+  o += `<path d="M${NX - 15} ${mid(ys[0]) - 6}L${NX - 6} ${mid(ys[0])}L${NX - 15} ${mid(ys[0]) + 6}Z"/>`;
+  for (let i = 0; i < ys.length - 1; i++) {
+    const m = (mid(ys[i]) + mid(ys[i + 1])) / 2;
+    o += `<path d="M${NX - 6} ${m - 4}H${NX + 6}L${NX} ${m + 5}Z"/>`;
   }
-  const h = ky + 14 + 24;
-  return { h, body: rect(0, 0, W, h, c.sheet, ` rx="${R}"`) + hd.svg + o };
+  ys.forEach((y) => (o += rect(NX - 6, mid(y) - 6, 12, 12, onField)));
+  o += `</g>`;
+  d.pipeline.agents.forEach((a, i) => {
+    o += S.text(up(a), { font: "mono-600", size: 15, tracking: 0.08, x: NX + 22, y: ys[i], fill: onField, maxWidth: FW - NX - 30 }).svg;
+  });
+
+  o += rect(24, 182, FW - 48, 2, onField);
+  o += S.text(up(d.hero.label), { ...SMALL, x: 24, y: 202, fill: onField, maxWidth: FW - 48 }).svg;
+
+  // The figure, twice: clipped to the field in ink, outside it in orange.
+  let size = 150;
+  const fig = (fill, sz) =>
+    S.runs(
+      [
+        { t: d.hero.value, font: "display-800", size: sz, tracking: -0.04, fill },
+        { t: d.hero.unit, font: "display-800", size: sz * (c.fixed ? 0.6 : 0.82), tracking: -0.02, fill },
+      ],
+      { x: c.fixed ? 22 : 14, y: H - (c.fixed ? 26 : 16) },
+    );
+  let figRight;
+  if (c.fixed) {
+    // The whole figure sits inside the field, in one colour.
+    while (fig(onField, size).width > FW - 44) size -= 2;
+    const whole = fig(onField, size);
+    o += whole.svg;
+    figRight = FW;
+  } else {
+    const inside = fig(onField, size);
+    const outside = fig(c.accent, size);
+    o += `<g clip-path="url(#field)">${inside.svg}</g><g clip-path="url(#beyond)">${outside.svg}</g>`;
+    figRight = 14 + inside.width;
+  }
+
+  // Right side.
+  const RX = 272;
+  o += S.text(up(`${d.org} / ${d.when}`), { ...LABEL, x: RX, y: 24, fill: c.accentType, maxWidth: W - RX }).svg;
+  d.title.forEach((t, i) => {
+    o += S.text(t, { font: "display-800", size: 30, x: RX, y: 66 + i * 34, fill: c.fg, tracking: -0.01, maxWidth: W - RX }).svg;
+  });
+  wrap(d.text, "sans-400", 16, W - RX, { maxLines: 3 }).forEach((l, j) => {
+    o += S.text(l, { font: "sans-400", size: 16, x: RX, y: 136 + j * 22, fill: c.fg }).svg;
+  });
+
+  const cols = [d.baseline, ...d.facts];
+  const CW = 136;
+  const CX0 = W - cols.length * CW - (cols.length - 1) * 8;
+  if (CX0 < figRight + 16) throw new Error("research figures collide with the big number; shorten them");
+  cols.forEach((col, i) => {
+    const x = CX0 + i * (CW + 8);
+    o += rect(x, 218, CW, 2, i === 0 ? c.muted : c.rule);
+    wrap(up(col.label), "mono-600", 12, CW, { tracking: 0.12, maxLines: 2 }).forEach((l, j) => {
+      o += S.text(l, { font: "mono-600", size: 12, tracking: 0.12, x, y: 240 + j * 16, fill: c.muted }).svg;
+    });
+    const v = S.text(col.value, { font: "display-800", size: 42, x, y: H - 22, fill: i === 0 ? c.muted : c.fg, tracking: -0.02, maxWidth: CW });
+    o += v.svg;
+    if (i === 0) o += rect(x - 4, H - 22 - capHeight("display-800", 42) * 0.46, v.width + 8, 6, c.accent);
+  });
+
+  const defs = `<clipPath id="field">${rect(0, 0, FW, H)}</clipPath><clipPath id="beyond">${rect(FW, 0, W - FW, H)}</clipPath>`;
+  return { h: H, body: o, defs };
+}
+
+/* -------------------------------------------------------------------------
+   5. Earlier record, as a ruled strip.
+   ------------------------------------------------------------------------- */
+export function credentials(S, c, d) {
+  const CW = W / d.length;
+  let o = rect(0, 0, W, 2, c.rule);
+  d.forEach((item, i) => {
+    const x = i * CW;
+    o += S.text(item.value, { font: "display-800", size: 34, x, y: 54, fill: c.fg, tracking: -0.02, maxWidth: CW - 16 }).svg;
+    o += S.text(up(item.label), { ...SMALL, x, y: 80, fill: c.muted, maxWidth: CW - 16 }).svg;
+    wrap(item.text, "sans-400", 14, CW - 24, { maxLines: 2 }).forEach((l, j) => {
+      o += S.text(l, { font: "sans-400", size: 14, x, y: 102 + j * 19, fill: c.fg }).svg;
+    });
+  });
+  return { h: 132, body: o };
 }

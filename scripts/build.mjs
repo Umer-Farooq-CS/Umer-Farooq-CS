@@ -9,47 +9,52 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Sheet } from "./lib/type.mjs";
-import { THEMES, CONTRAST, ratio } from "./theme.mjs";
+import { THEMES, PAGE, contrastPairs, ratio } from "./theme.mjs";
 import * as panels from "./panels.mjs";
-import { HEADER, STACK, BEFORE, CODE, CONTACT } from "./data.mjs";
+import { PERSON, INTRO, NOW, PREVIOUS, RESEARCH, CREDENTIALS, CODE, CONTACT } from "./data.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECK = process.argv.includes("--check");
 
 // Refuse a palette that fails its own contrast rules.
 for (const [name, t] of Object.entries(THEMES)) {
-  for (const [fg, bg, min] of CONTRAST) {
-    const got = ratio(t[fg], t[bg]);
-    if (got < min) throw new Error(`${name}: ${fg} on ${bg} is ${got.toFixed(2)}:1, needs ${min}:1`);
+  for (const [what, fg, bg, min] of contrastPairs(t, PAGE[name])) {
+    const got = ratio(fg, bg);
+    if (got < min) throw new Error(`${name}: ${what} is ${got.toFixed(2)}:1, needs ${min}:1`);
   }
 }
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const join_ = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-const stop = (s) => (/[.!?]$/.test(s) ? s : `${s}.`);
-const cellAlt = (c) => stop(`${c.title}${c.tag ? ` (${c.tag})` : ""}${c.text ? `: ${c.text}` : ""}`);
 
-// What each figure says, for alt text. Written from the same data it draws.
+// What each panel says, for alt text. Written from the same data it draws.
 const ALT = {
-  header: `${HEADER.title} ${HEADER.stand} ${HEADER.band.kicker}: ${HEADER.band.name}. ` + HEADER.band.cells.map(cellAlt).join(" "),
-  stack:
-    `${STACK.title} ${STACK.stand} ` +
-    STACK.bands.map((b, i) => `Layer ${STACK.bands.length - i}, ${b.kicker}, ${b.name}. ` + b.cells.map(cellAlt).join(" ")).join(" "),
-  before:
-    `${BEFORE.title} ${BEFORE.stand} ${BEFORE.result.kicker}: ${BEFORE.result.agents.join(", then ")}, with the validator and optimizer sending failures back to the designer. ` +
-    BEFORE.result.bars.map((b) => `${b.label}: ${b.value}%.`).join(" ") + ` ${BEFORE.result.note} ` +
-    BEFORE.cells.map(cellAlt).join(" ") + ` ${BEFORE.earlier.kicker}: ` + BEFORE.earlier.items.map((i) => `${i.title}, ${i.text}.`).join(" "),
+  header: `${PERSON.name}. ${PERSON.headline.map((l) => l.map((r) => r.t).join("")).join(" ")} ${PERSON.role} at ${PERSON.org}, ${PERSON.field}.`,
+  now: `${NOW.since}: ${NOW.title.join(" ")} at ${NOW.org}. ` + NOW.strands.map((s) => `${s.letter} for ${s.name}: ${s.text}`).join(" "),
+  previous:
+    `${PREVIOUS.title}, ${PREVIOUS.org}, ${PREVIOUS.when}. ${PREVIOUS.feature.kicker}: ${PREVIOUS.feature.value} ${PREVIOUS.feature.label} ` +
+    `(${join_(PREVIOUS.feature.layers)}), ${PREVIOUS.feature.text.toLowerCase()}. ` +
+    PREVIOUS.rows.map((r) => `${r.value} ${r.label.toLowerCase()}: ${r.text}`).join(" ") +
+    ` ${PREVIOUS.stack.label}: ${join_(PREVIOUS.stack.items)}. ${PREVIOUS.note}.`,
+  research:
+    `${RESEARCH.title.join(" ")}, ${RESEARCH.org}, ${RESEARCH.when}. ${RESEARCH.text} ` +
+    `${RESEARCH.pipeline.label}: ${RESEARCH.pipeline.agents.join(", then ")}, with failures sent back. ` +
+    `${RESEARCH.hero.label} ${RESEARCH.hero.value}${RESEARCH.hero.unit}, against a ${RESEARCH.baseline.label.toLowerCase()} of ${RESEARCH.baseline.value}. ` +
+    RESEARCH.facts.map((f) => `${f.value} ${f.label.toLowerCase()}`).join("; ") + ".",
+  credentials: CREDENTIALS.map((c) => `${c.value} ${c.label}: ${c.text}.`).join(" "),
 };
 
 const PANELS = [
-  ["header", panels.header, HEADER],
-  ["stack", panels.stack, STACK],
-  ["before", panels.before, BEFORE],
+  ["header", panels.header, PERSON],
+  ["now", panels.now, NOW],
+  ["previous", panels.previous, PREVIOUS],
+  ["research", panels.research, RESEARCH],
+  ["credentials", panels.credentials, CREDENTIALS],
 ];
 
-// Space under each figure is part of the image, so the rhythm between them
+// Space under each panel is part of the image, so the rhythm between panels
 // does not depend on how a renderer spaces paragraphs.
-const SPACE_BELOW = { header: 14, stack: 14, before: 6 };
+const SPACE_BELOW = { header: 20, now: 40, previous: 44, research: 40, credentials: 8 };
 
 const out = new Map();
 
@@ -82,9 +87,15 @@ const readme = [
   ``,
   picture("header"),
   ``,
-  picture("stack"),
+  INTRO,
   ``,
-  picture("before"),
+  picture("now"),
+  ``,
+  picture("previous"),
+  ``,
+  picture("research"),
+  ``,
+  picture("credentials"),
   ``,
   `${CODE.lead} ${join_(CODE.links.map(md))}. ${CODE.tail}`,
   ``,
