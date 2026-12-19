@@ -1,22 +1,24 @@
-# Gate: the pictures in the README must agree with the data behind them.
-#
-# assets/*.svg are generated from scripts/data.mjs. This fails the run if the
-# two have drifted — either a figure was edited in the data without rebuilding,
-# or an SVG was hand-edited to say something the data does not.
+# The README and the pictures in it are generated from scripts/data.mjs.
+# This fails if they have drifted from the data: a figure edited without a
+# rebuild, a hand-edited SVG, or an asset nothing produces any more.
 
-name: Verify generated assets
+name: Verify generated profile
 
 on:
   push:
     branches: [main]
     paths:
+      - "README.md"
       - "assets/**"
       - "scripts/**"
+      - "package*.json"
       - ".github/workflows/verify-assets.yml"
   pull_request:
     paths:
+      - "README.md"
       - "assets/**"
       - "scripts/**"
+      - "package*.json"
   workflow_dispatch:
 
 jobs:
@@ -26,6 +28,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Check assets are in sync with scripts/data.mjs
-        run: node scripts/build-assets.mjs --check
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: README.md and assets/ match scripts/data.mjs
+        run: npm run check
