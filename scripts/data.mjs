@@ -27,8 +27,8 @@ export const INTRO =
   "the schedulers and parallel storage that feed them, and the tenant isolation " +
   "that makes one GPU estate safe to sell to many customers. Since December 2026 " +
   "I have led solutions, partnerships and digital at MAK Technology: the bids, the " +
-  "vendors behind them, and the company website, plus the AI-assisted tooling we " +
-  "write proposals with.";
+  "vendors behind them, and the company website, plus the tooling we build " +
+  "proposals with.";
 
 export const NOW = {
   since: "Since Dec 2026",

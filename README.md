@@ -5,7 +5,7 @@
   <img alt="Umer Farooq. The platform under the AI. Solutions, Partner and Digital Lead at MAK Technology, AI &amp; HPC infrastructure." src="assets/header-light.svg" width="100%">
 </picture>
 
-I build the systems underneath AI and HPC workloads: bare-metal clusters, the schedulers and parallel storage that feed them, and the tenant isolation that makes one GPU estate safe to sell to many customers. Since December 2026 I have led solutions, partnerships and digital at MAK Technology: the bids, the vendors behind them, and the company website, plus the AI-assisted tooling we write proposals with.
+I build the systems underneath AI and HPC workloads: bare-metal clusters, the schedulers and parallel storage that feed them, and the tenant isolation that makes one GPU estate safe to sell to many customers. Since December 2026 I have led solutions, partnerships and digital at MAK Technology: the bids, the vendors behind them, and the company website, plus the tooling we build proposals with.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/now-dark.svg">
